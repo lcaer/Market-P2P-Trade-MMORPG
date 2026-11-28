@@ -10,27 +10,27 @@ DECLARE
     V_QNT_JOGADORES NUMBER;
     V_QNT_ITENS NUMBER := 0;
 BEGIN
-    IF :OLD.STATUS <> 1 THEN
+    IF :OLD.STATUS <> 1 THEN -- checo se está aberto
         RAISE_APPLICATION_ERROR(-20001, 'Somente anúncios abertos podem ser fechados.');
     END IF;
 
-    SELECT COUNT(*)
+    SELECT COUNT(*) -- conto a quantidade de jogadores envolvidos
       INTO V_QNT_JOGADORES
       FROM P2P_PERSONAGEM
      WHERE ID_PERSONAGEM IN (:NEW.ID_ANUNCIANTE, :NEW.ID_INTERESSADO)
        AND TIPO = 0;
 
-    IF V_QNT_JOGADORES <> 2 THEN
+    IF V_QNT_JOGADORES <> 2 THEN -- essa quantidade deve ser 2
         RAISE_APPLICATION_ERROR(-20002, 'A negociação exige dois jogadores.');
     END IF;
 
-    -- CABEÇALHO DO LEDGER
+    -- CABEÇALHO DO LEDGER -- abro a movimentação
     INSERT INTO P2P_MOVIMENTACAO (TIPO, ID_ANUNCIO, DESCRICAO, COD)
-    VALUES (1, :NEW.ID_ANUNCIO, 'Conclusão do anúncio.' || :NEW.COD,
+    VALUES (1, :NEW.ID_ANUNCIO, 'Conclusão do anúncio ' || :NEW.COD,
             'MOV' || LPAD(SEQ_P2P_MOVIMENTACAO_COD.NEXTVAL, 4, '0'))
     RETURNING ID_MOVIMENTACAO INTO V_ID_MOVIMENTACAO;
 
-    FOR R_ITEM IN (
+    FOR R_ITEM IN ( -- record (pela minha pesquisa é o cursor implícito)
         SELECT AI.ID_ANUNCIO_ITEM, AI.ID_ITEM, AI.ACAO, AI.QNT, I.NOME
           FROM P2P_ANUNCIO_ITEM AI
           JOIN P2P_ITEM I ON I.ID_ITEM = AI.ID_ITEM
@@ -53,8 +53,8 @@ BEGIN
            AND ID_ITEM = R_ITEM.ID_ITEM
            AND QNT >= R_ITEM.QNT;
 
-        IF SQL%ROWCOUNT = 0 THEN
-            RAISE_APPLICATION_ERROR(-20003, 'Saldo insuficiente do item.' || R_ITEM.NOME || '.');
+        IF SQL%ROWCOUNT = 0 THEN -- SQL%ROWCOUNT pela minha pesquisa é o cursor implícito
+            RAISE_APPLICATION_ERROR(-20003, 'Saldo insuficiente do item ' || R_ITEM.NOME || '.');
         END IF;
 
         -- ENTRADA NO DESTINO, CRIANDO O ESPOLIO SE NECESSÁRIO
@@ -86,7 +86,7 @@ BEGIN
     END LOOP;
 
     IF V_QNT_ITENS = 0 THEN
-        RAISE_APPLICATION_ERROR(-20004, 'Anúncios sem itens nao podem ser fechados.');
+        RAISE_APPLICATION_ERROR(-20004, 'Anúncios sem itens não podem ser fechados.');
     END IF;
 END;
 /
